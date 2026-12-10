@@ -1,0 +1,329 @@
+# Marathi translations for MediSetu.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the MediSetu project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: MediSetu VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-09-01 07:37+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: mr\n"
+"Language-Team: mr <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: templates/accounts/consent.html:3
+msgid "Consent"
+msgstr "संमती"
+
+#: templates/accounts/consent.html:6
+msgid "Before we begin"
+msgstr "सुरुवात करण्यापूर्वी"
+
+#: templates/accounts/consent.html:7
+msgid ""
+"MediSetu will ask about your symptoms and let you scan old prescriptions "
+"or reports."
+msgstr ""
+"मेडीसेतु तुमच्या लक्षणांबद्दल विचारेल आणि तुम्हाला जुने पर्चे किंवा अहवाल"
+" स्कॅन करू देईल."
+
+#: templates/accounts/consent.html:8
+msgid ""
+"Your history is only shared with your treating doctor and pharmacist, for"
+" this visit, unless you generate a QR to share it with someone else — and"
+" that access expires automatically after 24 hours."
+msgstr ""
+"तुमची माहिती फक्त या भेटीसाठी तुमच्यावर उपचार करणाऱ्या डॉक्टर आणि "
+"फार्मासिस्टसोबत शेअर केली जाते, जोपर्यंत तुम्ही इतर कोणाशी शेअर "
+"करण्यासाठी QR तयार करत नाही — आणि ती सुविधा 24 तासांनंतर आपोआप संपते."
+
+#: templates/accounts/consent.html:10
+msgid "Read this aloud"
+msgstr "हे मोठ्याने वाचा"
+
+#: templates/accounts/consent.html:14
+msgid "I Agree — Continue"
+msgstr "मी सहमत आहे — पुढे चला"
+
+#: templates/accounts/login.html:3
+msgid "Login"
+msgstr "लॉगिन"
+
+#: templates/accounts/login.html:7
+msgid "Welcome to MediSetu"
+msgstr "मेडीसेतुमध्ये आपले स्वागत आहे"
+
+#: templates/accounts/login.html:24
+msgid ""
+"What the doctor used to ask in 3 minutes, the patient now tells us in the"
+" waiting room — in their own language."
+msgstr ""
+"जे डॉक्टर आधी 3 मिनिटांत विचारायचे, ते आता रुग्ण प्रतीक्षालयातच, "
+"स्वतःच्या भाषेत सांगतो."
+
+#: templates/accounts/login.html:34
+msgid "Log in"
+msgstr "लॉगिन करा"
+
+#: templates/accounts/login.html:36
+msgid "New patient?"
+msgstr "नवीन रुग्ण आहात?"
+
+#: templates/accounts/login.html:36
+msgid "Register here"
+msgstr "इथे नोंदणी करा"
+
+#: templates/base.html:25
+msgid "Change password"
+msgstr "पासवर्ड बदला"
+
+#: templates/base.html:29
+msgid "Logout"
+msgstr "लॉगआउट"
+
+#: templates/casesheet/edit.html:5
+msgid "Review / edit case sheet"
+msgstr "केस शीट पहा / संपादित करा"
+
+#: templates/casesheet/edit.html:5
+msgid "Visit"
+msgstr "भेट"
+
+#: templates/casesheet/edit.html:11
+msgid "Main problem"
+msgstr "मुख्य समस्या"
+
+#: templates/casesheet/edit.html:13
+msgid "-- choose the main problem --"
+msgstr "-- मुख्य समस्या निवडा --"
+
+#: templates/casesheet/edit.html:18
+msgid "Type the main problem"
+msgstr "मुख्य समस्या टाइप करा"
+
+#: templates/casesheet/edit.html:20
+msgid "Pick 'Other' to type your own if it's not in the list."
+msgstr "यादीत नसल्यास 'Other' निवडून स्वतः टाइप करा."
+
+#: templates/casesheet/edit.html:25
+msgid "Symptoms"
+msgstr "लक्षणे"
+
+#: templates/casesheet/edit.html:27
+msgid "Choose a main problem above to see common symptoms here."
+msgstr "सामान्य लक्षणे पाहण्यासाठी वर मुख्य समस्या निवडा."
+
+#: templates/casesheet/edit.html:28
+msgid "Any other symptoms? Type them here."
+msgstr "आणखी काही लक्षणे? इथे टाइप करा."
+
+#: templates/casesheet/edit.html:48
+msgid "Save & regenerate summary"
+msgstr "सेव्ह करा आणि सारांश तयार करा"
+
+#: templates/chatassistant/chat.html:6
+#: templates/visits/patient_dashboard.html:21
+msgid "Talk to MediSetu"
+msgstr "मेडीसेतुशी बोला"
+
+#: templates/chatassistant/chat.html:7
+msgid "Speak using the mic, or type your answer below."
+msgstr "माइक वापरून बोला, किंवा खाली तुमचे उत्तर टाइप करा."
+
+#: templates/chatassistant/chat.html:23
+msgid "Thanks — your history is ready for the doctor."
+msgstr "धन्यवाद — तुमची माहिती डॉक्टरांसाठी तयार आहे."
+
+#: templates/chatassistant/chat.html:24
+msgid "Add old prescriptions/reports"
+msgstr "जुने पर्चे/अहवाल जोडा"
+
+#: templates/chatassistant/chat.html:24
+msgid "or"
+msgstr "किंवा"
+
+#: templates/chatassistant/chat.html:25
+msgid "return to dashboard"
+msgstr "डॅशबोर्डवर परत जा"
+
+#: templates/chatassistant/chat.html:33
+msgid "Type your answer..."
+msgstr "तुमचे उत्तर टाइप करा..."
+
+#: templates/chatassistant/chat.html:35
+msgid "Send"
+msgstr "पाठवा"
+
+#: templates/chatassistant/chat.html:127
+msgid "Voice input isn't supported in this browser — typed answers work fine."
+msgstr ""
+"या ब्राउझरमध्ये व्हॉइस इनपुट काम करत नाही — टाइप केलेले उत्तर व्यवस्थित "
+"चालेल."
+
+#: templates/visits/patient_dashboard.html:4
+msgid "Your visit"
+msgstr "तुमची भेट"
+
+#: templates/visits/patient_dashboard.html:7
+msgid "You don't have an active visit yet."
+msgstr "तुमची अजून कोणतीही सक्रिय भेट नाही."
+
+#: templates/visits/patient_dashboard.html:8
+msgid "Start today's visit"
+msgstr "आजची भेट सुरू करा"
+
+#: templates/visits/patient_dashboard.html:12
+msgid "Token"
+msgstr "टोकन"
+
+#: templates/visits/patient_dashboard.html:14
+msgid "Status"
+msgstr "स्थिती"
+
+#: templates/visits/patient_dashboard.html:15
+msgid "Department"
+msgstr "विभाग"
+
+#: templates/visits/patient_dashboard.html:18
+msgid "Fill your case sheet — pick whichever's easier"
+msgstr "तुमची केस शीट भरा — जे सोपे वाटेल ते निवडा"
+
+#: templates/visits/patient_dashboard.html:22
+msgid "AI chat assistant asks the questions for you, step by step."
+msgstr "AI चॅट सहाय्यक तुम्हाला टप्प्याटप्प्याने प्रश्न विचारेल."
+
+#: templates/visits/patient_dashboard.html:25
+msgid "Fill it myself"
+msgstr "मी स्वतः भरेन"
+
+#: templates/visits/patient_dashboard.html:26
+msgid "Prefer typing your own answers? Fill the case sheet form directly."
+msgstr "स्वतः टाइप करणे पसंत आहे? थेट केस शीट फॉर्म भरा."
+
+#: templates/visits/patient_dashboard.html:32
+msgid "Scan old documents"
+msgstr "जुने कागदपत्रे स्कॅन करा"
+
+#: templates/visits/patient_dashboard.html:33
+msgid "Old prescriptions, lab reports, discharge summaries."
+msgstr "जुने पर्चे, तपासणी अहवाल, डिस्चार्ज सारांश."
+
+#: templates/visits/patient_dashboard.html:36
+msgid "Share via QR"
+msgstr "QR द्वारे शेअर करा"
+
+#: templates/visits/patient_dashboard.html:37
+msgid "Consent-first, time-limited access for another provider."
+msgstr "इतर प्रदात्यासाठी संमती-आधारित, मर्यादित-वेळेची सुविधा."
+
+#: templates/visits/patient_dashboard.html:44
+msgid "Doctor's prescription"
+msgstr "डॉक्टरांचा पर्चा"
+
+#: templates/visits/patient_dashboard.html:45
+msgid "Download PDF slip"
+msgstr "PDF पर्ची डाउनलोड करा"
+
+#: templates/visits/patient_dashboard.html:47
+msgid "Diagnosis"
+msgstr "निदान"
+
+#: templates/visits/patient_dashboard.html:48
+msgid "Doctor"
+msgstr "डॉक्टर"
+
+#: templates/visits/patient_dashboard.html:50
+msgid "Medicines"
+msgstr "औषधे"
+
+#: templates/visits/patient_dashboard.html:53
+msgid "days"
+msgstr "दिवस"
+
+#: templates/visits/patient_dashboard.html:58
+msgid "Recommended tests"
+msgstr "सुचवलेल्या चाचण्या"
+
+#: templates/visits/patient_dashboard.html:68
+msgid "Your case sheet so far"
+msgstr "आतापर्यंतची तुमची केस शीट"
+
+#: templates/visits/patient_dashboard.html:69
+msgid "Chief complaint"
+msgstr "मुख्य तक्रार"
+
+#: templates/visits/patient_dashboard.html:70
+msgid ""
+"Your prescription will appear here once the doctor marks your visit as "
+"diagnosed."
+msgstr ""
+"डॉक्टर तुमची भेट 'निदान झाले' असे चिन्हांकित केल्यावर तुमचा पर्चा इथे "
+"दिसेल."
+
+
+#: templates/chatassistant/chat.html:10
+msgid "Toggle spoken questions"
+msgstr "बोलले जाणारे प्रश्न चालू/बंद करा"
+
+#: templates/chatassistant/chat.html:12
+msgid "Voice on"
+msgstr "आवाज चालू"
+
+#: templates/chatassistant/chat.html:15
+msgid "Speak using the mic, or type your answer below. The assistant can read questions aloud too."
+msgstr "माइकचा वापर करून बोला, किंवा खाली तुमचे उत्तर टाइप करा. सहाय्यक प्रश्न मोठ्याने वाचूही शकतो."
+
+#: templates/chatassistant/chat.html:67
+msgid "Voice off"
+msgstr "आवाज बंद"
+
+# --- added: patient self-registration page i18n ---
+msgid "Register"
+msgstr "नोंदणी करा"
+
+msgid "Create your account"
+msgstr "तुमचे खाते तयार करा"
+
+msgid "Patient self-registration — takes less than a minute."
+msgstr "रुग्ण स्व-नोंदणी — एका मिनिटापेक्षा कमी वेळ लागतो."
+
+msgid "Create account"
+msgstr "खाते तयार करा"
+
+msgid "Already have an account?"
+msgstr "आधीच खाते आहे?"
+
+msgid "First name"
+msgstr "पहिले नाव"
+
+msgid "Last name"
+msgstr "आडनाव"
+
+msgid "Phone number"
+msgstr "फोन नंबर"
+
+msgid "Date of birth"
+msgstr "जन्मतारीख"
+
+msgid "Preferred language"
+msgstr "पसंतीची भाषा"
+
+msgid "I'd like larger icons, audio prompts and read-aloud screens"
+msgstr "मला मोठे चिन्ह, ऑडिओ सूचना आणि मोठ्याने वाचलेल्या स्क्रीन हव्या आहेत"
+
+msgid "Larger icons, audio prompts, read-aloud screens"
+msgstr "मोठे चिन्ह, ऑडिओ सूचना, मोठ्याने वाचलेल्या स्क्रीन"
+
+msgid "Enter a valid 10-digit phone number (numbers only)."
+msgstr "वैध 10-अंकी फोन नंबर टाका (फक्त आकडे)."
+
+msgid "Date of birth can't be in the future."
+msgstr "जन्मतारीख भविष्यात असू शकत नाही."
+
