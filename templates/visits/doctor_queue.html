@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% block page_title %}Good Morning, Dr. {{ user.last_name|default:user.username }} 👋{% endblock %}
+{% block page_subtitle %}Here's what's happening in your clinic today.{% endblock %}
+{% block content %}
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-7">
+  <div class="stat-card flex items-center gap-3">
+    <div class="w-11 h-11 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center flex-shrink-0">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.6 2.7-5.6 6-5.6s6 2 6 5.6"/><circle cx="17.5" cy="8.5" r="2.2"/><path d="M15.8 14.3c2.6.2 4.2 2 4.2 5.2"/></svg>
+    </div>
+    <div><p class="text-xs text-slate-500">Today's Queue</p><p class="text-xl font-bold text-slate-800">{{ visits|length }}</p></div>
+  </div>
+  <div class="stat-card flex items-center gap-3">
+    <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>
+    </div>
+    <div><p class="text-xs text-slate-500">Consulted Today</p><p class="text-xl font-bold text-slate-800">{{ consulted_today }}</p></div>
+  </div>
+  <div class="stat-card flex items-center gap-3">
+    <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5" transform="rotate(-45 7.5 7.5)"/><path d="M9.9 9.9 14 14"/><rect x="12" y="12" width="6" height="6" rx="1.5" transform="rotate(-45 15 15)"/></svg>
+    </div>
+    <div><p class="text-xs text-slate-500">In Consultation</p><p class="text-xl font-bold text-slate-800">{{ in_progress|length }}</p></div>
+  </div>
+  <div class="stat-card flex items-center gap-3">
+    <div class="w-11 h-11 rounded-xl bg-red-100 text-red-700 flex items-center justify-center flex-shrink-0">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.9 18.3a1.8 1.8 0 0 0 1.55 2.7h17.1a1.8 1.8 0 0 0 1.55-2.7L13.7 3.9a1.8 1.8 0 0 0-3.4 0Z"/></svg>
+    </div>
+    <div><p class="text-xs text-slate-500">Red Flags</p><p class="text-xl font-bold text-slate-800">{{ priority_count }}</p></div>
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-3 gap-6">
+  <div class="lg:col-span-2">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-bold text-slate-800">Ready for consultation</h2>
+    </div>
+    <div class="card divide-y divide-brand-50">
+      {% for visit in visits %}
+      <div class="flex items-center justify-between px-5 py-3.5 {% if visit.is_priority %}bg-red-50/70{% endif %}">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold flex-shrink-0">
+            {{ visit.patient.get_full_name|default:visit.patient.username|slice:":1"|upper }}
+          </div>
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-800 truncate">OPD-{{ visit.token_number }} · {{ visit.patient.get_full_name|default:visit.patient.username }}</p>
+            <p class="text-xs text-slate-500 truncate">{{ visit.get_intake_mode_display }}
+              {% if visit.is_priority %}<span class="text-red-600 font-bold">· RED FLAG — {{ visit.casesheet.red_flag_reasons }}</span>{% endif %}
+            </p>
+          </div>
+        </div>
+        <a href="{% url 'visits:begin_consultation' visit.id %}" class="flex-shrink-0 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">Open</a>
+      </div>
+      {% empty %}
+      <p class="p-6 text-slate-400 text-sm text-center">No visits ready yet.</p>
+      {% endfor %}
+    </div>
+
+    {% if in_progress %}
+    <h2 class="font-bold text-slate-800 mt-7 mb-3">In consultation with you</h2>
+    <div class="card divide-y divide-brand-50">
+      {% for visit in in_progress %}
+      <a href="{% url 'visits:visit_detail' visit.id %}" class="flex items-center justify-between px-5 py-3.5 hover:bg-brand-50/60">
+        <p class="font-semibold text-slate-800">OPD-{{ visit.token_number }} · {{ visit.patient.get_full_name|default:visit.patient.username }}</p>
+        <span class="text-xs bg-amber-100 text-amber-700 font-semibold px-2.5 py-1 rounded-full">In progress</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="space-y-6">
+    <div class="card p-5">
+      <h2 class="font-bold text-slate-800 mb-4">Quick Actions</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <a href="{% url 'visits:doctor_queue' %}" class="flex flex-col items-center gap-2 rounded-xl border border-brand-100 hover:bg-brand-50 px-3 py-4 text-center">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span class="text-[11px] font-semibold text-slate-600">Refresh Queue</span>
+        </a>
+        <a href="{% url 'visits:patient_search' %}" class="flex flex-col items-center gap-2 rounded-xl border border-brand-100 hover:bg-brand-50 px-3 py-4 text-center">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-brand-600" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.3-4.3"/></svg>
+          <span class="text-[11px] font-semibold text-slate-600">Patient History</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="card p-5">
+      <h2 class="font-bold text-slate-800 mb-3">Today's tip</h2>
+      <p class="text-sm text-slate-500">Red-flagged case sheets automatically float to the top of your queue so urgent patients are seen first.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

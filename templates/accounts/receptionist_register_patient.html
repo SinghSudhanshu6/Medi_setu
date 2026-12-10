@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Register walk-in patient{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-xl shadow p-6">
+  <h1 class="text-xl font-bold text-brand-700 mb-1">Register a walk-in patient</h1>
+  <p class="text-sm text-slate-500 mb-6">For patients with no phone/app, or who need help registering. A temporary login will be generated for you to hand them.</p>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+    <div>
+      <label class="block text-sm font-medium mb-1">{{ field.label }}</label>
+      {{ field }}
+      {% for error in field.errors %}<p class="text-red-600 text-xs mt-1">{{ error }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <button class="w-full bg-brand-600 hover:bg-brand-700 text-white py-2 rounded-md font-medium">Register & generate login</button>
+  </form>
+</div>
+{% endblock %}

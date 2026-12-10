@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Consent" %} — MediSetu{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto bg-white rounded-xl shadow p-6 mt-8 text-center">
+  <h1 class="text-xl font-bold text-brand-700 mb-4">{% trans "Before we begin" %}</h1>
+  <p class="text-slate-600 mb-2">{% trans "MediSetu will ask about your symptoms and let you scan old prescriptions or reports." %}</p>
+  <p class="text-slate-600 mb-2">{% trans "Your history is only shared with your treating doctor and pharmacist, for this visit, unless you generate a QR to share it with someone else — and that access expires automatically after 24 hours." %}</p>
+  <button onclick="speak()" class="my-4 inline-flex items-center gap-2 bg-brand-100 text-brand-700 px-4 py-2 rounded-md text-sm">
+    🔊 {% trans "Read this aloud" %}
+  </button>
+  <form method="post">
+    {% csrf_token %}
+    <button class="w-full bg-brand-600 hover:bg-brand-700 text-white py-3 rounded-md font-medium text-lg">{% trans "I Agree — Continue" %}</button>
+  </form>
+</div>
+<script>
+// The visible paragraphs above are already translated by Django's {% trans %}
+// tags — but that text isn't accessible to plain JS, so the read-aloud
+// button used to always speak the English source sentence regardless of
+// which language was showing on screen (while still asking the speech
+// engine to pronounce it as Hindi/Marathi/Bengali, which just produced
+// garbled audio). Speak the same translated text in each language instead.
+const CONSENT_TEXT = {
+  en: "MediSetu will ask about your symptoms and let you scan old prescriptions or reports. Your history is only shared with your treating doctor and pharmacist for this visit.",
+  hi: "मेडीसेतु आपके लक्षणों के बारे में पूछेगा और आपको पुराने पर्चे या रिपोर्ट स्कैन करने देगा। आपकी जानकारी केवल इस विज़िट के लिए आपके इलाज करने वाले डॉक्टर और फार्मासिस्ट के साथ साझा की जाती है।",
+  mr: "मेडीसेतु तुमच्या लक्षणांबद्दल विचारेल आणि तुम्हाला जुने पर्चे किंवा अहवाल स्कॅन करू देईल. तुमची माहिती फक्त या भेटीसाठी तुमच्यावर उपचार करणाऱ्या डॉक्टर आणि फार्मासिस्टसोबत शेअर केली जाते.",
+  bn: "মেডিসেতু আপনার লক্ষণ সম্পর্কে জিজ্ঞাসা করবে এবং আপনাকে পুরনো প্রেসক্রিপশন বা রিপোর্ট স্ক্যান করতে দেবে। আপনার তথ্য শুধুমাত্র এই ভিজিটের জন্য আপনার চিকিৎসক ও ফার্মাসিস্টের সাথে শেয়ার করা হয়।",
+};
+function speak() {
+  const langCode = '{{ user.preferred_language|default:"en" }}';
+  const text = CONSENT_TEXT[langCode] || CONSENT_TEXT.en;
+  if ('speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(text);
+    const SPEECH_LANG_MAP = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN', bn: 'bn-IN' };
+    u.lang = SPEECH_LANG_MAP[langCode] || 'en-IN';
+    const voices = window.speechSynthesis.getVoices();
+    const voice = voices.find(v => v.lang === u.lang) || voices.find(v => v.lang && v.lang.startsWith(langCode));
+    if (voice) u.voice = voice;
+    window.speechSynthesis.speak(u);
+  }
+}
+</script>
+{% endblock %}

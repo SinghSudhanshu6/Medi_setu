@@ -1,0 +1,254 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="{{ request.user.preferred_language|default:'en' }}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}MediSetu — Patient Case Taking System{% endblock %}</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { theme: { extend: { colors: {
+    brand: { 50:'#F5F3FF',100:'#EDE8FE',200:'#DCD3FD',300:'#C0AFFB',400:'#9F84F7',500:'#7C5CF0',600:'#6845E3',700:'#5636C4',800:'#452C9C',900:'#33206F' },
+    pharm: { 50:'#ECFDF5',100:'#D1FAE5',500:'#10B981',600:'#059669',700:'#047857' },
+    recep: { 50:'#EFF8FF',100:'#DCEEFE',500:'#3B9CE8',600:'#2B87D6',700:'#1F6FB5' }
+  }, fontFamily: { sans: ['Inter','ui-sans-serif','system-ui','sans-serif'] } } } }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style type="text/tailwindcss">
+  @layer base {
+    html, body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+  }
+</style>
+<style>
+  body { background:#F6F5FC; }
+  ::-webkit-scrollbar { width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb { background:#D8D2F7; border-radius:8px; }
+  .sidebar-scroll::-webkit-scrollbar { width:4px; }
+
+  /* Global styling for plain Django form widgets (no Tailwind classes on them) */
+  input[type=text], input[type=password], input[type=email], input[type=tel],
+  input[type=number], input[type=date], input[type=search], input[type=url],
+  select, textarea {
+    width: 100%; border: 1px solid #E4E0F7; border-radius: 0.65rem;
+    padding: 0.6rem 0.85rem; font-size: 0.875rem; background:#fff; color:#1e1b33;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=checkbox], input[type=radio] { width:auto; accent-color:#6845E3; }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color:#7C5CF0; box-shadow: 0 0 0 3px rgba(124,92,240,0.18);
+  }
+  textarea { min-height: 5rem; }
+  input::placeholder, textarea::placeholder { color:#9891b8; }
+
+  .nav-link { display:flex; align-items:center; gap:.65rem; padding:.6rem .85rem; border-radius:.7rem;
+    font-size:.875rem; font-weight:500; color:rgba(255,255,255,.78); transition:background .15s, color .15s; }
+  .nav-link:hover { background:rgba(255,255,255,.12); color:#fff; }
+  .nav-link.active { background:rgba(255,255,255,.97); color:#5636C4; box-shadow:0 4px 10px rgba(0,0,0,.12); }
+  .nav-link.soon { opacity:.55; cursor:default; }
+  .nav-link .ic { width:19px; height:19px; flex-shrink:0; }
+  .stat-card { background:#fff; border-radius:1rem; padding:1.1rem 1.2rem; box-shadow:0 1px 3px rgba(35,25,80,.06), 0 1px 2px rgba(35,25,80,.04); }
+  .card { background:#fff; border-radius:1rem; box-shadow:0 1px 3px rgba(35,25,80,.06), 0 1px 2px rgba(35,25,80,.04); }
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-screen text-slate-800 antialiased">
+
+{% if user.is_authenticated %}
+<div class="flex h-screen overflow-hidden">
+
+  <!-- Mobile overlay -->
+  <div id="sidebar-overlay" class="fixed inset-0 bg-black/40 z-30 hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar"
+    class="fixed lg:static inset-y-0 left-0 z-40 w-72 flex-shrink-0 -translate-x-full lg:translate-x-0 transition-transform duration-200
+    bg-gradient-to-b {% if user.is_pharmacist %}from-emerald-700 to-emerald-900{% elif user.is_receptionist %}from-sky-600 to-blue-800{% else %}from-brand-700 to-[#2c1f66]{% endif %}
+    flex flex-col">
+
+    <div class="px-6 pt-6 pb-5 flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center flex-shrink-0">
+        <svg viewBox="0 0 24 24" fill="none" class="w-6 h-6 text-white"><path d="M12 21s-7-4.35-9.5-8.8C.7 8.4 2.3 4.8 6 4.2c2-.32 3.7.6 6 2.8 2.3-2.2 4-3.12 6-2.8 3.7.6 5.3 4.2 3.5 8-2.5 4.45-9.5 8.8-9.5 8.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 12h2l1.2-2.4L13 14l1-2h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="leading-tight">
+        <p class="text-white font-bold text-[15px]">MediSetu</p>
+        <p class="text-white/60 text-[11px]">{% trans "Patient Case Taking System" %}</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto sidebar-scroll px-4 pb-4 space-y-1">
+
+      {# ---------- shared icon defs (inline, reused per item) ---------- #}
+      {% url 'accounts:dashboard_router' as u_dash %}
+
+      <a href="{{ u_dash }}" class="nav-link {% if request.resolver_match.url_name == 'dashboard_router' %}active{% endif %}">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-6h4v6"/></svg>
+        {% trans "Dashboard" %}
+      </a>
+
+      {% if user.is_doctor %}
+        {% url 'visits:doctor_queue' as u_q %}
+        <a href="{{ u_q }}" class="nav-link {% if request.resolver_match.url_name == 'doctor_queue' %}active{% endif %}">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          {% trans "My Queue" %}
+        </a>
+
+      {% elif user.is_pharmacist %}
+        {% url 'pharmacy:queue' as u_q %}
+        <a href="{{ u_q }}" class="nav-link {% if request.resolver_match.url_name == 'queue' %}active{% endif %}">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          {% trans "Today's Queue" %}
+        </a>
+
+      {% elif user.is_admin_role %}
+        <a href="/admin/accounts/user/" class="nav-link"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.6 2.7-5.6 6-5.6s6 2 6 5.6"/><circle cx="17.5" cy="8.5" r="2.2"/><path d="M15.8 14.3c2.6.2 4.2 2 4.2 5.2"/></svg>{% trans "Users Management" %}</a>
+        <a href="/admin/accounts/department/" class="nav-link"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="1.5"/><path d="M8 8h1.4M8 11.5h1.4M8 15h1.4M14.6 8H16M14.6 11.5H16M14.6 15H16M10 20.5V17h4v3.5"/></svg>{% trans "Departments" %}</a>
+        <a href="/admin/accounts/user/?role__exact=doctor" class="nav-link"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-4 3.2-6.2 7-6.2s7 2.2 7 6.2"/></svg>{% trans "Doctors" %}</a>
+        <a href="{% url 'accounts:staff_create' %}" class="nav-link"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>{% trans "Support Tickets" %}</a>
+
+      {% elif user.is_receptionist %}
+        {% url 'visits:reception_queue' as u_q %}
+        <a href="{% url 'accounts:receptionist_register_patient' %}" class="nav-link {% if request.resolver_match.url_name == 'receptionist_register_patient' %}active{% endif %}">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3"/><path d="M4 20c0-3.6 2.7-5.6 6-5.6s6 2 6 5.6"/><path d="M18 8v4M16 10h4"/></svg>
+          {% trans "New Registration" %}
+        </a>
+        <a href="{% url 'visits:patient_search' %}" class="nav-link {% if request.resolver_match.url_name == 'patient_search' %}active{% endif %}">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg>
+          {% trans "Find Patient" %}
+        </a>
+        <a href="{{ u_q }}" class="nav-link {% if request.resolver_match.url_name == 'reception_queue' %}active{% endif %}">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          {% trans "Queue Management" %}
+        </a>
+
+      {% elif user.is_patient %}
+        {% url 'visits:patient_dashboard' as u_dashboard %}
+        <a href="{% url 'accounts:profile' %}" class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-4 3.2-6.2 7-6.2s7 2.2 7 6.2"/></svg>
+          {% trans "My Profile" %}
+        </a>
+        {% if nav_visit %}
+        <a href="{% url 'casesheet:edit' nav_visit.id %}" class="nav-link {% if request.resolver_match.url_name == 'edit' %}active{% endif %}"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg>{% trans "Case Sheet" %}</a>
+        <a href="{% url 'documents:timeline' nav_visit.id %}" class="nav-link {% if request.resolver_match.url_name == 'timeline' %}active{% endif %}"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4.5"/></svg>{% trans "My Documents" %}</a>
+        {% endif %}
+        {% if nav_visit.prescription %}
+        <a href="{% url 'prescriptions:pdf' nav_visit.id %}" target="_blank" class="nav-link"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4.5" width="6" height="6" rx="1.5" transform="rotate(-45 7.5 7.5)"/><path d="M9.9 9.9 14 14"/><rect x="12" y="12" width="6" height="6" rx="1.5" transform="rotate(-45 15 15)"/></svg>{% trans "Prescriptions" %}</a>
+        {% endif %}
+        {% if nav_visit %}
+        <a href="{% url 'qraccess:create_grant' nav_visit.id %}" class="nav-link {% if request.resolver_match.url_name == 'create_grant' %}active{% endif %}"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M15 15h2M15 18.5h4.5M19 15v1.5"/></svg>{% trans "QR Code" %}</a>
+        {% endif %}
+      {% endif %}
+
+      {% if not user.is_patient %}
+      <a href="{% url 'accounts:profile' %}" class="nav-link {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-4 3.2-6.2 7-6.2s7 2.2 7 6.2"/></svg>
+        {% trans "Profile" %}
+      </a>
+      {% endif %}
+
+      <form method="post" action="{% url 'accounts:logout' %}" class="pt-1">
+        {% csrf_token %}
+        <button type="submit" class="nav-link w-full text-left">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20H5.5a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 5.5 4H9"/><path d="M15 16l4-4-4-4"/><path d="M19 12H9"/></svg>
+          {% trans "Logout" %}
+        </button>
+      </form>
+    </nav>
+
+    <div class="mx-4 mb-5 mt-2 rounded-xl bg-white/10 px-3.5 py-3 flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full bg-white/90 flex items-center justify-center text-sm font-bold text-brand-700 flex-shrink-0">
+        {{ user.get_full_name|default:user.username|slice:":1"|upper }}
+      </div>
+      <div class="min-w-0">
+        <p class="text-white text-sm font-semibold truncate">{{ user.get_full_name|default:user.username }}</p>
+        <p class="text-white/60 text-xs truncate">{{ user.get_role_display }}</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+    <header class="bg-white/80 backdrop-blur border-b border-brand-100 px-4 sm:px-7 py-3.5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleSidebar(true)" class="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg hover:bg-brand-50 flex-shrink-0">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-brand-700" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-bold text-slate-800 truncate">{% block page_title %}{% trans "Dashboard" %}{% endblock %}</h1>
+          <p class="text-xs sm:text-sm text-slate-500 truncate">{% block page_subtitle %}{% trans "Here's what's happening today." %}{% endblock %}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 sm:gap-4 flex-shrink-0">
+        <button class="relative w-9 h-9 rounded-full bg-brand-50 hover:bg-brand-100 flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="w-4.5 h-4.5 text-brand-700" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+          <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full"></span>
+        </button>
+        <div class="text-right hidden sm:block">
+          <p class="text-xs font-semibold text-slate-700">{% now "d M Y" %}</p>
+          <p class="text-[11px] text-slate-400">{% now "l" %}</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 overflow-y-auto p-4 sm:p-7">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="mb-4 px-4 py-2.5 rounded-lg text-sm font-medium
+            {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-100
+            {% elif message.tags == 'warning' %}bg-amber-50 text-amber-700 border border-amber-100
+            {% else %}bg-brand-50 text-brand-700 border border-brand-100{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script>
+  function toggleSidebar(show) {
+    document.getElementById('sidebar').classList.toggle('-translate-x-full', !show);
+    document.getElementById('sidebar-overlay').classList.toggle('hidden', !show);
+  }
+</script>
+
+{% else %}
+{# ---------------- Unauthenticated / auth pages ---------------- #}
+<div class="min-h-screen flex">
+  <div class="hidden lg:flex lg:w-[42%] bg-gradient-to-br from-brand-700 via-brand-800 to-[#241a5c] flex-col justify-between p-12 text-white relative overflow-hidden">
+    <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/5"></div>
+    <div class="absolute bottom-10 -left-16 w-56 h-56 rounded-full bg-white/5"></div>
+    <div class="flex items-center gap-3 relative z-10">
+      <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center">
+        <svg viewBox="0 0 24 24" fill="none" class="w-6 h-6 text-white"><path d="M12 21s-7-4.35-9.5-8.8C.7 8.4 2.3 4.8 6 4.2c2-.32 3.7.6 6 2.8 2.3-2.2 4-3.12 6-2.8 3.7.6 5.3 4.2 3.5 8-2.5 4.45-9.5 8.8-9.5 8.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <p class="font-bold text-lg">MediSetu</p>
+        <p class="text-white/60 text-xs">{% trans "Patient Case Taking System" %}</p>
+      </div>
+    </div>
+    <div class="relative z-10">
+      <h2 class="text-3xl font-bold leading-tight mb-4">{% trans "One record, every role, one visit." %}</h2>
+      <p class="text-white/70 leading-relaxed max-w-sm">{% trans "What the doctor used to ask in 3 minutes, the patient now tells us in the waiting room — in their own language." %}</p>
+    </div>
+    <p class="relative z-10 text-white/40 text-xs">© {% now "Y" %} MediSetu · Role-based healthcare workflows</p>
+  </div>
+  <div class="flex-1 flex items-center justify-center p-6 sm:p-10 bg-[#F6F5FC]">
+    <div class="w-full max-w-md">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="mb-4 px-4 py-2.5 rounded-lg text-sm font-medium
+            {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-100
+            {% else %}bg-brand-50 text-brand-700 border border-brand-100{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+      {% block guest_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endif %}
+</body>
+</html>

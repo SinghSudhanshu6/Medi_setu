@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white rounded-xl shadow p-6">
+  <h1 class="text-xl font-bold text-brand-700 mb-6">{% trans "Review / edit case sheet" %} — {% trans "Visit" %} #{{ visit.token_number }}</h1>
+
+  {% if translated_fields %}
+  <div class="text-xs bg-amber-50 text-amber-800 rounded-md px-3 py-3 mb-4">
+    <p class="font-medium mb-2">{% trans "Translated reference" %} ({{ source_language_name }} → {{ target_language_name }}, AI-assisted — the fields below stay in the patient's original wording; edit with care).</p>
+    <dl class="grid grid-cols-2 gap-y-1">
+      <dt class="text-slate-500">{% trans "Chief complaint" %}</dt><dd>{{ translated_fields.chief_complaint|default:"-" }}</dd>
+      <dt class="text-slate-500">{% trans "Duration" %}</dt><dd>{{ translated_fields.duration|default:"-" }}</dd>
+      <dt class="text-slate-500">{% trans "Symptoms" %}</dt><dd>{{ translated_fields.symptoms|default:"-" }}</dd>
+      <dt class="text-slate-500">{% trans "Allergies" %}</dt><dd>{{ translated_fields.allergies|default:"-" }}</dd>
+      <dt class="text-slate-500">{% trans "Current medications" %}</dt><dd>{{ translated_fields.current_medications|default:"-" }}</dd>
+      <dt class="text-slate-500">{% trans "Past history" %}</dt><dd>{{ translated_fields.past_history|default:"-" }}</dd>
+      <dt class="text-slate-500">{% trans "Lifestyle" %}</dt><dd>{{ translated_fields.lifestyle|default:"-" }}</dd>
+    </dl>
+  </div>
+  {% endif %}
+
+  <form method="post" class="space-y-4" id="casesheet-form">
+    {% csrf_token %}
+
+    {# --- Main problem: preseeded dropdown, or type your own --- #}
+    <div>
+      <label class="block text-sm font-medium mb-1">{% trans "Main problem" %}</label>
+      <select id="main-problem-select" class="w-full border rounded-md px-3 py-2 text-sm">
+        <option value="">{% trans "-- choose the main problem --" %}</option>
+        {% for problem in main_problems %}
+        <option value="{{ problem }}">{{ problem }}</option>
+        {% endfor %}
+      </select>
+      <input type="text" id="main-problem-other" placeholder="{% trans 'Type the main problem' %}"
+             class="w-full border rounded-md px-3 py-2 text-sm mt-2 hidden">
+      <p class="text-xs text-slate-400 mt-1">{% trans "Pick 'Other' to type your own if it's not in the list." %}</p>
+    </div>
+
+    {# --- Symptoms: auto-populated checklist based on main problem, + manual entry --- #}
+    <div>
+      <label class="block text-sm font-medium mb-1">{% trans "Symptoms" %}</label>
+      <div id="symptom-checklist" class="grid grid-cols-2 gap-2 mb-2"></div>
+      <p id="symptom-empty-hint" class="text-xs text-slate-400 mb-2">{% trans "Choose a main problem above to see common symptoms here." %}</p>
+      <textarea id="symptoms-other" rows="2" placeholder="{% trans 'Any other symptoms? Type them here.' %}"
+                class="w-full border rounded-md px-3 py-2 text-sm"></textarea>
+    </div>
+
+    {{ form.chief_complaint }}
+    {{ form.symptoms }}
+
+    <div>
+      <label class="block text-sm font-medium mb-1">{{ form.duration.label }}</label>
+      {{ form.duration }}
+    </div>
+    {% for field in form %}
+      {% if field.name != 'chief_complaint' and field.name != 'symptoms' and field.name != 'duration' %}
+      <div>
+        <label class="block text-sm font-medium mb-1">{{ field.label }}</label>
+        {{ field }}
+      </div>
+      {% endif %}
+    {% endfor %}
+
+    <button class="bg-brand-600 text-white px-5 py-2 rounded-md font-medium">{% trans "Save & regenerate summary" %}</button>
+  </form>
+</div>
+
+<script>
+  const PROBLEM_SYMPTOMS = {{ problem_symptoms_json|safe }};
+
+  const mainSelect = document.getElementById('main-problem-select');
+  const mainOther = document.getElementById('main-problem-other');
+  const checklist = document.getElementById('symptom-checklist');
+  const emptyHint = document.getElementById('symptom-empty-hint');
+  const symptomsOther = document.getElementById('symptoms-other');
+  const chiefComplaintInput = document.getElementById('id_chief_complaint');
+  const symptomsInput = document.getElementById('id_symptoms');
+
+  function renderChecklist(problem, checkedSet) {
+    checklist.innerHTML = '';
+    const list = PROBLEM_SYMPTOMS[problem] || [];
+    emptyHint.classList.toggle('hidden', list.length > 0);
+    list.forEach(symptom => {
+      const label = document.createElement('label');
+      label.className = 'flex items-center gap-2 text-sm';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = symptom;
+      cb.className = 'symptom-cb';
+      if (checkedSet && checkedSet.has(symptom.toLowerCase())) cb.checked = true;
+      cb.addEventListener('change', syncHiddenFields);
+      label.appendChild(cb);
+      label.appendChild(document.createTextNode(symptom));
+      checklist.appendChild(label);
+    });
+  }
+
+  function syncHiddenFields() {
+    const problem = mainSelect.value === 'Other' ? mainOther.value.trim() : mainSelect.value;
+    chiefComplaintInput.value = problem;
+
+    const checked = Array.from(document.querySelectorAll('.symptom-cb:checked')).map(cb => cb.value);
+    const other = symptomsOther.value.trim();
+    const all = other ? checked.concat([other]) : checked;
+    symptomsInput.value = all.join(', ');
+  }
+
+  mainSelect.addEventListener('change', () => {
+    const val = mainSelect.value;
+    mainOther.classList.toggle('hidden', val !== 'Other');
+    renderChecklist(val, null);
+    syncHiddenFields();
+  });
+  mainOther.addEventListener('input', syncHiddenFields);
+  symptomsOther.addEventListener('input', syncHiddenFields);
+
+  // --- prefill from any existing values (editing a previously started case sheet) ---
+  (function prefill() {
+    const existingProblem = (chiefComplaintInput.value || '').trim();
+    const existingSymptoms = (symptomsInput.value || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+    const checkedSet = new Set(existingSymptoms);
+
+    if (existingProblem) {
+      const known = Array.from(mainSelect.options).some(o => o.value === existingProblem);
+      if (known) {
+        mainSelect.value = existingProblem;
+      } else {
+        mainSelect.value = 'Other';
+        mainOther.classList.remove('hidden');
+        mainOther.value = existingProblem;
+      }
+    }
+    renderChecklist(mainSelect.value, checkedSet);
+
+    // anything checked that isn't in the rendered list -> goes to "other symptoms"
+    const listed = new Set((PROBLEM_SYMPTOMS[mainSelect.value] || []).map(s => s.toLowerCase()));
+    const leftover = existingSymptoms.filter(s => !listed.has(s));
+    if (leftover.length) symptomsOther.value = leftover.join(', ');
+  })();
+</script>
+{% endblock %}

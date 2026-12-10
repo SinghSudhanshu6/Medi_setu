@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-bold text-brand-700">Visit #{{ visit.token_number }} — {{ visit.patient.get_full_name|default:visit.patient.username }}</h1>
+  {% if visit.is_priority %}<span class="bg-red-100 text-red-700 font-bold text-sm px-3 py-1 rounded">RED FLAG</span>{% endif %}
+</div>
+
+<div class="grid md:grid-cols-3 gap-6">
+  <div class="md:col-span-2 space-y-6">
+    <div class="bg-white rounded-xl shadow p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-semibold text-brand-700">Structured summary — patient's submitted medical reports</h2>
+        <a href="{% url 'documents:timeline' visit.id %}" class="text-xs text-brand-600 underline">View all &amp; images →</a>
+      </div>
+
+      {% if not documents %}
+      <p class="text-sm text-slate-500">The patient hasn't submitted any medical reports for this visit yet.</p>
+      {% else %}
+      <div class="space-y-3">
+        {% for doc in documents %}
+        <div class="border border-slate-100 rounded-lg p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <p class="text-sm font-semibold text-slate-800 truncate">{{ doc.display_name }}</p>
+            <span class="text-xs text-slate-400 flex-shrink-0">{{ doc.get_document_type_display }} · {{ doc.document_date|default:"undated" }}</span>
+          </div>
+          {% if doc.ocr_confidence_note %}
+          <p class="text-xs text-amber-700 bg-amber-50 rounded-md px-2.5 py-1 mb-2 inline-block">⚠ {{ doc.ocr_confidence_note }}</p>
+          {% endif %}
+          {% with f=doc.structured_fields %}
+          {% if f.diagnosis or f.chief_complaint or f.blood_pressure or f.pulse or f.temperature or f.blood_sugar %}
+          <dl class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 text-xs mb-2">
+            {% if f.chief_complaint %}<dt class="text-slate-400">Complaint</dt><dd class="text-slate-700">{{ f.chief_complaint }}</dd>{% endif %}
+            {% if f.diagnosis %}<dt class="text-slate-400">Diagnosis</dt><dd class="text-slate-700">{{ f.diagnosis }}</dd>{% endif %}
+            {% if f.blood_pressure %}<dt class="text-slate-400">BP</dt><dd class="text-slate-700">{{ f.blood_pressure }}</dd>{% endif %}
+            {% if f.pulse %}<dt class="text-slate-400">Pulse</dt><dd class="text-slate-700">{{ f.pulse }}</dd>{% endif %}
+            {% if f.temperature %}<dt class="text-slate-400">Temp</dt><dd class="text-slate-700">{{ f.temperature }}</dd>{% endif %}
+            {% if f.blood_sugar %}<dt class="text-slate-400">Blood sugar</dt><dd class="text-slate-700">{{ f.blood_sugar }}</dd>{% endif %}
+          </dl>
+          {% endif %}
+          {% if f.medicines %}
+          <div class="flex flex-wrap gap-1.5">
+            {% for med in f.medicines %}<span class="text-xs bg-brand-50 text-brand-700 rounded-full px-2 py-0.5">{{ med }}</span>{% endfor %}
+          </div>
+          {% elif doc.extracted_medicine_names %}
+          <p class="text-xs text-slate-500">Detected medicines: {{ doc.extracted_medicine_names|join:", " }}</p>
+          {% endif %}
+          {% if not f.diagnosis and not f.chief_complaint and not f.medicines and not doc.extracted_medicine_names %}
+          <p class="text-xs text-slate-400">No structured fields detected in this report — open "View all" to read the scanned text.</p>
+          {% endif %}
+          {% endwith %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-semibold text-brand-700">Case sheet</h2>
+        <a href="{% url 'casesheet:edit' visit.id %}" class="text-xs text-brand-600 underline">Edit / review</a>
+      </div>
+      {% if casesheet %}
+      {% if casesheet_translated %}
+      <div class="flex items-center justify-between text-xs bg-amber-50 text-amber-800 rounded-md px-3 py-2 mb-3">
+        <span>Translated from {{ casesheet_source_language_name }} to {{ casesheet_target_language_name }} (AI-assisted — please verify anything critical).</span>
+        <a href="?lang=original" class="underline whitespace-nowrap ml-2">View original ({{ casesheet_source_language_name }})</a>
+      </div>
+      {% elif casesheet_showing_original and casesheet_source_language_name != casesheet_target_language_name %}
+      <div class="flex items-center justify-between text-xs bg-slate-50 text-slate-600 rounded-md px-3 py-2 mb-3">
+        <span>Showing original ({{ casesheet_source_language_name }}) as entered by the patient.</span>
+        <a href="?" class="underline whitespace-nowrap ml-2">View translated ({{ casesheet_target_language_name }})</a>
+      </div>
+      {% endif %}
+      <dl class="text-sm grid grid-cols-2 gap-y-2">
+        <dt class="text-slate-500">Chief complaint</dt><dd>{{ casesheet_fields.chief_complaint|default:"-" }}</dd>
+        <dt class="text-slate-500">Duration</dt><dd>{{ casesheet_fields.duration|default:"-" }}</dd>
+        <dt class="text-slate-500">Symptoms</dt><dd>{{ casesheet_fields.symptoms|default:"-" }}</dd>
+        <dt class="text-slate-500">Allergies</dt><dd>{{ casesheet_fields.allergies|default:"-" }}</dd>
+        <dt class="text-slate-500">Current medications</dt><dd>{{ casesheet_fields.current_medications|default:"-" }}</dd>
+        <dt class="text-slate-500">Past history</dt><dd>{{ casesheet_fields.past_history|default:"-" }}</dd>
+        <dt class="text-slate-500">Lifestyle</dt><dd>{{ casesheet_fields.lifestyle|default:"-" }}</dd>
+      </dl>
+      {% if not casesheet.finalized_at %}
+        {% if request.user.is_doctor %}
+        <form method="post" action="{% url 'casesheet:finalize' visit.id %}" class="mt-4">
+          {% csrf_token %}
+          <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white text-sm px-4 py-2 rounded-md">Finalize case sheet</button>
+        </form>
+        {% else %}
+        <p class="mt-4 text-xs text-slate-500">The case sheet can only be finalized by the doctor.</p>
+        {% endif %}
+      {% else %}
+      <p class="mt-4 text-xs text-green-700">Finalized by {{ casesheet.finalized_by }} at {{ casesheet.finalized_at }}</p>
+      {% endif %}
+      {% else %}
+      <p class="text-sm text-slate-500">Not started yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-semibold text-brand-700">Prescription &amp; recommended tests</h2>
+        {% if visit.prescription %}
+        <a href="{% url 'prescriptions:pdf' visit.id %}" target="_blank" class="text-xs text-brand-600 underline">View PDF slip</a>
+        {% endif %}
+      </div>
+      {% if visit.prescription %}
+      <dl class="text-sm grid grid-cols-2 gap-y-2 mb-4">
+        <dt class="text-slate-500">Diagnosis</dt><dd>{{ visit.prescription.diagnosis|default:"-" }}</dd>
+        <dt class="text-slate-500">Doctor</dt><dd>{{ visit.prescription.doctor.get_full_name|default:"-" }}</dd>
+      </dl>
+      {% if visit.prescription.items.all %}
+      <p class="text-xs font-semibold text-slate-500 mb-1">Medicines</p>
+      <ul class="text-sm space-y-1 mb-4">
+        {% for item in visit.prescription.items.all %}
+        <li>{{ item.medicine_name }} — {{ item.dosage }} · {{ item.get_frequency_display }} · {{ item.duration_days }} days</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if visit.prescription.test_orders.all %}
+      <p class="text-xs font-semibold text-slate-500 mb-1">Recommended tests</p>
+      <ul class="text-sm space-y-2">
+        {% for test in visit.prescription.test_orders.all %}
+        <li class="flex items-center justify-between">
+          <span>{{ test.test_name }}</span>
+          <span class="flex items-center gap-2">
+            <span class="text-xs px-2 py-0.5 rounded-full
+              {% if test.status == 'ordered' %}bg-amber-100 text-amber-700
+              {% elif test.status == 'sample_collected' %}bg-blue-100 text-blue-700
+              {% else %}bg-green-100 text-green-700{% endif %}">{{ test.get_status_display }}</span>
+            {% if test.status != 'report_ready' %}
+            <a href="{% url 'prescriptions:update_test_status' test.id %}" class="text-xs text-brand-600 underline">Advance step →</a>
+            {% endif %}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% else %}
+      <p class="text-sm text-slate-500">No prescription written yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="space-y-4">
+    <div class="bg-white rounded-xl shadow p-5">
+      <h2 class="font-semibold text-brand-700 mb-3">Actions</h2>
+      <div class="flex flex-col gap-2">
+        {% if visit.status == 'ready' or visit.status == 'consultation' or visit.status == 'diagnosed' %}
+        <a href="{% url 'prescriptions:create' visit.id %}" class="bg-brand-600 text-white text-sm px-3 py-2 rounded-md text-center">
+          {% if visit.prescription %}Edit prescription{% else %}Write prescription{% endif %}
+        </a>
+        {% endif %}
+        <a href="{% url 'documents:upload' visit.id %}" class="bg-brand-100 text-brand-700 text-sm px-3 py-2 rounded-md text-center">Add document</a>
+        <a href="{% url 'qraccess:create_grant' visit.id %}" class="bg-brand-100 text-brand-700 text-sm px-3 py-2 rounded-md text-center">Manage consent QR</a>
+        {% if visit.status != 'completed' %}
+        <a href="{% url 'visits:complete_visit' visit.id %}" class="text-slate-500 text-xs text-center underline mt-2">Mark visit complete</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

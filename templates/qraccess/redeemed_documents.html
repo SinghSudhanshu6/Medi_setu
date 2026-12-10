@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-xl font-bold text-brand-700 mb-1">Shared documents — Visit #{{ visit.token_number }}</h1>
+  <p class="text-sm text-slate-500">{{ visit.patient.get_full_name|default:visit.patient.username }} · Consent QR scope: documents only · expires {{ grant.expires_at }}</p>
+  <p class="text-xs text-amber-700 bg-amber-50 inline-block rounded-md px-3 py-1 mt-2">This link was generated for one purpose — viewing/downloading the documents the patient uploaded. It does not show the case sheet or consultation notes.</p>
+</div>
+
+<div class="space-y-4">
+  {% for doc in documents %}
+  <div class="bg-white rounded-xl shadow p-5">
+    <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+      <div>
+        <p class="font-semibold text-slate-800">{{ doc.display_name }}</p>
+        <p class="text-xs text-slate-500 mt-0.5">{{ doc.get_document_type_display }} · {{ doc.document_date|default:"undated" }}</p>
+      </div>
+      <div class="flex items-center gap-3 flex-shrink-0">
+        <a href="{{ doc.image.url }}" target="_blank" class="text-xs text-brand-600 underline font-medium">View</a>
+        <a href="{{ doc.image.url }}" download class="text-xs text-brand-600 underline font-medium">Download</a>
+      </div>
+    </div>
+    <a href="{{ doc.image.url }}" target="_blank">
+      <img src="{{ doc.image.url }}" alt="{{ doc.display_name }}" class="w-28 h-28 object-cover rounded-lg border border-slate-200" />
+    </a>
+  </div>
+  {% empty %}
+  <p class="text-sm text-slate-500">No documents have been uploaded for this visit.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white rounded-xl shadow p-6">
+  <h1 class="text-xl font-bold text-brand-700 mb-6">Prescription — Visit #{{ visit.token_number }}</h1>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+    <div>
+      <label class="block text-sm font-medium mb-1">{{ field.label }}</label>
+      {{ field }}
+    </div>
+    {% endfor %}
+
+    <h2 class="font-semibold text-brand-700 mt-6 mb-2">Medicines</h2>
+    {{ formset.management_form }}
+    <div class="space-y-3">
+      {% for f in formset %}
+      <div class="grid grid-cols-5 gap-2 items-start border-b pb-3">
+        {% for field in f.visible_fields %}
+        <div>{{ field }}</div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <h2 class="font-semibold text-brand-700 mt-6 mb-2">Recommended tests</h2>
+    <p class="text-xs text-slate-500 mb-2">e.g. Fasting Blood Sugar, HbA1c, CBC — tracked separately from medicines so the front desk can follow sample collection.</p>
+    {{ test_formset.management_form }}
+    <div class="space-y-3">
+      {% for f in test_formset %}
+      <div class="grid grid-cols-3 gap-2 items-start border-b pb-3">
+        {% for field in f.visible_fields %}
+        <div>{{ field }}</div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="flex flex-wrap gap-3 mt-4">
+      <button type="submit" name="action" value="send_pharmacy"
+        class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-md font-medium">
+        📤 Send to Pharmacy
+      </button>
+      <button type="submit" name="action" value="print"
+        class="bg-brand-600 hover:bg-brand-700 text-white px-5 py-2 rounded-md font-medium">
+        🖨️ Print Prescription
+      </button>
+    </div>
+    <p class="text-xs text-slate-500 mt-2">
+      Both save the prescription and mark the visit as diagnosed. "Send to Pharmacy" pushes the
+      medicines into the pharmacist's queue; "Print Prescription" opens the PDF slip to print — you
+      can use either one first and the other afterwards.
+    </p>
+  </form>
+</div>
+{% endblock %}

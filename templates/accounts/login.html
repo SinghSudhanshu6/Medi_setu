@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Login" %} — MediSetu{% endblock %}
+{% block guest_content %}
+<div class="mb-7">
+  <h1 class="text-2xl font-bold text-slate-800 mb-1">{% trans "Welcome back" %} 👋</h1>
+  <p class="text-sm text-slate-500">{% trans "Log in to continue to your dashboard." %}</p>
+</div>
+
+<div class="flex flex-wrap gap-2 mb-6">
+  {% for code, label in languages %}
+  <form method="post" action="{% url 'set_language' %}" class="inline">
+    {% csrf_token %}
+    <input type="hidden" name="language" value="{{ code }}">
+    <input type="hidden" name="next" value="{% url 'accounts:login' %}">
+    <button type="submit"
+      class="text-xs px-3 py-1.5 rounded-full border transition {% if current_language == code %}bg-brand-600 text-white border-brand-600{% else %}bg-white text-brand-700 border-brand-200 hover:border-brand-400{% endif %}">
+      {{ label }}
+    </button>
+  </form>
+  {% endfor %}
+</div>
+
+<div class="card p-7">
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+      <div>
+        <label class="block text-sm font-semibold text-slate-700 mb-1.5">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<p class="text-red-600 text-xs mt-1">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <button class="w-full bg-brand-600 hover:bg-brand-700 text-white py-2.5 rounded-xl font-semibold transition shadow-sm shadow-brand-600/30">{% trans "Log in" %}</button>
+  </form>
+</div>
+<p class="text-sm text-slate-500 mt-5 text-center">{% trans "New patient?" %} <a href="{% url 'accounts:register' %}" class="text-brand-600 font-semibold hover:underline">{% trans "Register here" %}</a></p>
+{% endblock %}

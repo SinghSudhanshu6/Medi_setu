@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-xl shadow p-6 mt-8">
+  <h1 class="text-xl font-bold text-brand-700 mb-6">Onboard staff account</h1>
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+      <div>
+        <label class="block text-sm font-medium mb-1">{{ field.label }}</label>
+        {{ field }}
+      </div>
+    {% endfor %}
+    <button class="w-full bg-brand-600 text-white py-2 rounded-md">Create</button>
+  </form>
+</div>
+{% endblock %}

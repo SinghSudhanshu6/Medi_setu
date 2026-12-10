@@ -1,0 +1,43 @@
+{% comment %}
+Reusable, organized rendering of a CaseSheet's structured summary — used on
+the doctor's visit page and on QR-shared summary pages, so both give a
+doctor a clean, scannable view instead of a raw text dump.
+Expects: casesheet, casesheet_fields (dict with chief_complaint/duration/
+symptoms/allergies/current_medications), regenerate_url (optional).
+{% endcomment %}
+{% if not casesheet %}
+<p class="text-sm text-slate-500">No summary generated yet.</p>
+{% else %}
+
+{% if casesheet.is_priority %}
+<div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-4">
+  <p class="font-bold">⚑ Red flag</p>
+  <p class="mt-0.5">{{ casesheet.red_flag_reasons|default:"Flagged for urgent review." }}</p>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+  <div class="bg-brand-50 rounded-lg px-3 py-2.5">
+    <p class="text-[11px] uppercase tracking-wide text-slate-400 mb-0.5">Chief complaint</p>
+    <p class="text-sm font-semibold text-slate-800 truncate" title="{{ casesheet_fields.chief_complaint }}">{{ casesheet_fields.chief_complaint|default:"—" }}</p>
+  </div>
+  <div class="bg-brand-50 rounded-lg px-3 py-2.5">
+    <p class="text-[11px] uppercase tracking-wide text-slate-400 mb-0.5">Duration</p>
+    <p class="text-sm font-semibold text-slate-800 truncate">{{ casesheet_fields.duration|default:"—" }}</p>
+  </div>
+  <div class="bg-brand-50 rounded-lg px-3 py-2.5">
+    <p class="text-[11px] uppercase tracking-wide text-slate-400 mb-0.5">Intake via</p>
+    <p class="text-sm font-semibold text-slate-800 truncate">{{ casesheet.get_source_mode_display }}</p>
+  </div>
+  <div class="bg-brand-50 rounded-lg px-3 py-2.5">
+    <p class="text-[11px] uppercase tracking-wide text-slate-400 mb-0.5">Last updated</p>
+    <p class="text-sm font-semibold text-slate-800 truncate">{{ casesheet.summary_generated_at|date:"d M, H:i"|default:"—" }}</p>
+  </div>
+</div>
+
+<div class="grid sm:grid-cols-2 gap-3 text-sm">
+  <div><span class="text-slate-400 text-xs uppercase tracking-wide block mb-0.5">Allergies</span>{{ casesheet_fields.allergies|default:"None reported" }}</div>
+  <div><span class="text-slate-400 text-xs uppercase tracking-wide block mb-0.5">Current medications</span>{{ casesheet_fields.current_medications|default:"None reported" }}</div>
+  <div class="sm:col-span-2"><span class="text-slate-400 text-xs uppercase tracking-wide block mb-0.5">Symptoms</span>{{ casesheet_fields.symptoms|default:"—" }}</div>
+</div>
+{% endif %}

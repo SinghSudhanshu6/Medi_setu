@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-xl font-bold text-brand-700 mb-1">Shared case sheet — Visit #{{ visit.token_number }}</h1>
+  <p class="text-sm text-slate-500">{{ visit.patient.get_full_name|default:visit.patient.username }} · Consent QR scope: full case sheet · expires {{ grant.expires_at }}</p>
+</div>
+
+<div class="bg-white rounded-xl shadow p-5 mb-5">
+  <h2 class="font-semibold text-brand-700 mb-3">Structured summary</h2>
+  {% include 'casesheet/_summary_card.html' %}
+</div>
+
+<div class="bg-white rounded-xl shadow p-5">
+  <h2 class="font-semibold text-brand-700 mb-3">Documents</h2>
+  {% if documents %}
+  <div class="space-y-3">
+    {% for doc in documents %}
+    <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3 last:border-0 last:pb-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="{{ doc.image.url }}" target="_blank"><img src="{{ doc.image.url }}" alt="{{ doc.display_name }}" class="w-14 h-14 object-cover rounded-lg border border-slate-200 flex-shrink-0" /></a>
+        <div class="min-w-0">
+          <p class="text-sm font-medium text-slate-800 truncate">{{ doc.display_name }}</p>
+          <p class="text-xs text-slate-500">{{ doc.get_document_type_display }} · {{ doc.document_date|default:"undated" }}</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 flex-shrink-0">
+        <a href="{{ doc.image.url }}" target="_blank" class="text-xs text-brand-600 underline font-medium">View</a>
+        <a href="{{ doc.image.url }}" download class="text-xs text-brand-600 underline font-medium">Download</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-sm text-slate-500">No documents uploaded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

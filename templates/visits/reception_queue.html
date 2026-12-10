@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block page_title %}Receptionist Dashboard{% endblock %}
+{% block page_subtitle %}Manage registrations, case sheets and queues.{% endblock %}
+{% block content %}
+
+<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-7">
+  <div class="stat-card flex items-center gap-3">
+    <div class="w-11 h-11 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center flex-shrink-0">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3"/><path d="M4 20c0-3.6 2.7-5.6 6-5.6s6 2 6 5.6"/><path d="M18 8v4M16 10h4"/></svg>
+    </div>
+    <div><p class="text-xs text-slate-500">Today's Registrations</p><p class="text-xl font-bold text-slate-800">{{ today_registrations }}</p></div>
+  </div>
+  <div class="stat-card flex items-center gap-3">
+    <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    </div>
+    <div><p class="text-xs text-slate-500">Current Queue</p><p class="text-xl font-bold text-slate-800">{{ visits|length }}</p></div>
+  </div>
+  <div class="stat-card flex items-center gap-3 col-span-2 md:col-span-1">
+    <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+      <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg>
+    </div>
+    <div><p class="text-xs text-slate-500">Completed Today</p><p class="text-xl font-bold text-slate-800">{{ completed_today }}</p></div>
+  </div>
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h2 class="font-bold text-slate-800">Awaiting check-in</h2>
+</div>
+<div class="card divide-y divide-sky-50 mb-7">
+  {% for patient in awaiting_checkin %}
+  <div class="flex items-center justify-between px-5 py-3.5">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-bold flex-shrink-0">
+        {{ patient.get_full_name|default:patient.username|slice:":1"|upper }}
+      </div>
+      <div class="min-w-0">
+        <p class="font-semibold text-slate-800 truncate">{{ patient.get_full_name|default:patient.username }}</p>
+        <p class="text-xs text-slate-500 truncate">
+          {{ patient.phone_number|default:"No phone on file" }}
+          · registered {% if patient.registered_by %}by reception{% else %}themselves{% endif %} today
+        </p>
+      </div>
+    </div>
+    <a href="{% url 'visits:start_visit_for_patient' patient.id %}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-md flex-shrink-0">Start Visit</a>
+  </div>
+  {% empty %}
+  <p class="p-6 text-slate-400 text-sm text-center">No one waiting to be checked in.</p>
+  {% endfor %}
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h2 class="font-bold text-slate-800">Active visit queue</h2>
+  <div class="flex gap-2">
+    <a href="{% url 'visits:patient_search' %}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg">Start Visit (find patient)</a>
+    <a href="{% url 'accounts:receptionist_register_patient' %}" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-4 py-2.5 rounded-lg">+ Register walk-in patient</a>
+  </div>
+</div>
+
+<div class="card divide-y divide-sky-50">
+  {% for visit in visits %}
+  <a href="{% url 'visits:visit_detail' visit.id %}" class="flex items-center justify-between px-5 py-3.5 hover:bg-sky-50/60">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center text-xs font-bold flex-shrink-0">
+        {{ visit.patient.get_full_name|default:visit.patient.username|slice:":1"|upper }}
+      </div>
+      <div class="min-w-0">
+        <p class="font-semibold text-slate-800 truncate">OPD-{{ visit.token_number }} · {{ visit.patient.get_full_name|default:visit.patient.username }}</p>
+        <p class="text-xs text-slate-500 truncate">
+          {{ visit.get_intake_mode_display }} · {{ visit.get_status_display }}
+          {% if visit.department %} · {{ visit.department.name }}{% if visit.doctor %} (Dr. {{ visit.doctor.get_full_name }}){% endif %}{% endif %}
+        </p>
+      </div>
+    </div>
+    {% if visit.is_priority %}<span class="bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full flex-shrink-0">RED FLAG</span>{% endif %}
+  </a>
+  {% empty %}
+  <p class="p-6 text-slate-400 text-sm text-center">No active visits right now.</p>
+  {% endfor %}
+</div>
+{% endblock %}

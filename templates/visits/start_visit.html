@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Start visit{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-xl shadow p-6">
+  <p class="text-xs text-slate-500 mb-1">Start Visit</p>
+  <h1 class="text-xl font-bold text-brand-700 mb-1">{{ patient.get_full_name|default:patient.username }}</h1>
+  <p class="text-sm text-slate-500 mb-6">
+    Pick a department, then confirm (or change) which doctor this visit goes to.
+    Filling the case sheet afterwards is optional — you can do it now or leave it for later.
+  </p>
+
+  <form method="post" class="space-y-3" id="start-visit-form">
+    {% csrf_token %}
+    {% for entry in departments_data %}
+    <div class="border rounded-md overflow-hidden">
+      <label class="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-brand-50 has-[:checked]:bg-brand-50">
+        <span>
+          <input type="radio" name="department" value="{{ entry.department.id }}" class="mr-2 dept-radio"
+                 data-dept-id="{{ entry.department.id }}" {% if forloop.first %}required{% endif %}>
+          <span class="font-medium">{{ entry.department.name }}</span>
+        </span>
+        <span class="text-xs {% if entry.doctor_count == 0 %}text-red-500{% else %}text-slate-500{% endif %}">
+          {{ entry.doctor_count }} doctor{{ entry.doctor_count|pluralize }} available
+        </span>
+      </label>
+
+      {% if entry.doctors %}
+      <div class="doctor-panel hidden border-t bg-slate-50 px-4 py-3 space-y-2" data-dept-id="{{ entry.department.id }}">
+        <p class="text-xs text-slate-500 mb-1">Assigned doctor (auto-suggested — change if you'd like):</p>
+        {% for doc in entry.doctors %}
+        <label class="flex items-center justify-between text-sm">
+          <span>
+            <input type="radio" name="doctor" value="{{ doc.id }}"
+                   {% if doc.id == entry.suggested_id %}checked{% endif %} class="mr-2">
+            Dr. {{ doc.get_full_name }}
+          </span>
+          <span class="text-xs text-slate-400">{{ doc.active_visit_count }} active visit{{ doc.active_visit_count|pluralize }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-slate-500 text-sm">No departments configured yet. Ask an admin to add one from the Django admin panel.</p>
+    {% endfor %}
+
+    <button class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-md font-medium mt-4">Start Visit</button>
+  </form>
+
+  <a href="{% url 'visits:reception_queue' %}" class="block text-slate-500 text-sm mt-4 text-center">Cancel</a>
+</div>
+
+<script>
+  const radios = document.querySelectorAll('.dept-radio');
+  const panels = document.querySelectorAll('.doctor-panel');
+
+  function showPanelFor(deptId) {
+    panels.forEach(p => p.classList.toggle('hidden', p.dataset.deptId !== deptId));
+  }
+
+  radios.forEach(r => r.addEventListener('change', () => showPanelFor(r.dataset.deptId)));
+
+  const checked = document.querySelector('.dept-radio:checked');
+  if (checked) showPanelFor(checked.dataset.deptId);
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block page_title %}{% trans "Welcome back" %}, {{ user.first_name|default:user.username }} 👋{% endblock %}
+{% block page_subtitle %}{% trans "Here's your health summary." %}{% endblock %}
+{% block content %}
+
+<div class="card p-4 mb-6 flex items-center justify-between">
+  <div>
+    <p class="text-xs text-slate-500">{% trans "Your username" %}</p>
+    <p class="text-lg font-mono font-bold text-brand-700">{{ user.username }}</p>
+  </div>
+  <a href="{% url 'accounts:change_password' %}" class="text-sm text-brand-600 font-semibold hover:underline">{% trans "Change password" %}</a>
+</div>
+
+{% if not visit %}
+  <div class="card p-10 text-center">
+    <div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center mx-auto mb-4">
+      <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>
+    </div>
+    <p class="mb-2 text-slate-600">{% trans "You don't have an active visit yet." %}</p>
+    <p class="text-sm text-slate-500">{% trans "Please check in at the reception desk — they'll start today's visit for you, and it'll show up here right away." %}</p>
+  </div>
+{% else %}
+  <div class="grid sm:grid-cols-3 gap-4 mb-6">
+    <div class="card p-5 sm:col-span-1">
+      <p class="text-xs text-slate-500 mb-1">{% trans "Token" %}</p>
+      <p class="text-3xl font-bold text-brand-700">#{{ visit.token_number }}</p>
+      <p class="mt-2 text-sm text-slate-600">{% trans "Status" %}: <span class="font-semibold">{{ visit.get_status_display }}</span></p>
+      {% if visit.department %}<p class="text-xs text-slate-500 mt-1">{{ visit.department.name }}{% if visit.doctor %} · Dr. {{ visit.doctor.get_full_name }}{% endif %}</p>{% endif %}
+    </div>
+    <div class="card p-5 sm:col-span-2 flex flex-col justify-center">
+      <p class="text-xs text-slate-500 mb-1">{% trans "Next step" %}</p>
+      <p class="text-sm text-slate-700">{% trans "Fill your case sheet, add old records, or share access — whichever's easier for you." %}</p>
+    </div>
+  </div>
+
+  <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wide mb-3">{% trans "Fill your case sheet" %}</h2>
+  <div class="grid md:grid-cols-2 gap-4 mb-6">
+    <a href="{% url 'chatassistant:chat' visit.id %}" class="card p-5 hover:shadow-md transition flex items-start gap-3">
+      <div class="w-10 h-10 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center flex-shrink-0">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H8.5L4 20V5.5Z"/></svg>
+      </div>
+      <div>
+        <p class="font-semibold text-slate-800">{% trans "Talk to MediSetu" %}</p>
+        <p class="text-sm text-slate-500">{% trans "AI chat assistant asks the questions for you, step by step." %}</p>
+      </div>
+    </a>
+    <a href="{% url 'casesheet:edit' visit.id %}" class="card p-5 hover:shadow-md transition flex items-start gap-3">
+      <div class="w-10 h-10 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center flex-shrink-0">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg>
+      </div>
+      <div>
+        <p class="font-semibold text-slate-800">{% trans "Fill it myself" %}</p>
+        <p class="text-sm text-slate-500">{% trans "Prefer typing your own answers? Fill the case sheet form directly." %}</p>
+      </div>
+    </a>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-4 mb-6">
+    <a href="{% url 'documents:upload' visit.id %}" class="card p-5 hover:shadow-md transition flex items-start gap-3">
+      <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="14" rx="2"/><circle cx="12" cy="13" r="3.2"/><path d="M9 6 10 4h4l1 2"/></svg>
+      </div>
+      <div>
+        <p class="font-semibold text-slate-800">{% trans "Scan old documents" %}</p>
+        <p class="text-sm text-slate-500">{% trans "Old prescriptions, lab reports, discharge summaries." %}</p>
+      </div>
+    </a>
+    <a href="{% url 'documents:timeline' visit.id %}" class="card p-5 hover:shadow-md transition flex items-start gap-3">
+      <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center flex-shrink-0">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4.5"/></svg>
+      </div>
+      <div>
+        <p class="font-semibold text-slate-800">{% trans "My documents" %}</p>
+        <p class="text-sm text-slate-500">{% trans "View and name everything you've submitted on the portal." %}</p>
+      </div>
+    </a>
+    <a href="{% url 'qraccess:create_grant' visit.id %}" class="card p-5 hover:shadow-md transition flex items-start gap-3">
+      <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+        <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6" height="6" rx="1"/><rect x="14.5" y="3.5" width="6" height="6" rx="1"/><rect x="3.5" y="14.5" width="6" height="6" rx="1"/><path d="M15 15h2.2M15 18.5h5.5M20.5 15v1.7"/></svg>
+      </div>
+      <div>
+        <p class="font-semibold text-slate-800">{% trans "Share via QR" %}</p>
+        <p class="text-sm text-slate-500">{% trans "Consent-first, time-limited access for another provider." %}</p>
+      </div>
+    </a>
+  </div>
+
+  {% if visit.prescription %}
+  <div class="card p-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-bold text-slate-800">{% trans "Doctor's prescription" %}</h2>
+      <a href="{% url 'prescriptions:pdf' visit.id %}" target="_blank" class="text-xs text-brand-600 font-semibold hover:underline">{% trans "Download PDF slip" %}</a>
+    </div>
+    <p class="text-sm mb-2"><span class="text-slate-500">{% trans "Diagnosis" %}:</span> {{ visit.prescription.diagnosis|default:"-" }}</p>
+    <p class="text-sm mb-3"><span class="text-slate-500">{% trans "Doctor" %}:</span> {{ visit.prescription.doctor.get_full_name|default:"-" }}</p>
+    {% if visit.prescription.items.all %}
+    <p class="text-xs font-semibold text-slate-500 mb-1.5">{% trans "Medicines" %}</p>
+    <ul class="text-sm space-y-1.5 mb-4">
+      {% for item in visit.prescription.items.all %}
+      <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-brand-500 flex-shrink-0"></span>{{ item.medicine_name }} — {{ item.dosage }} · {{ item.get_frequency_display }} · {{ item.duration_days }} {% trans "days" %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if visit.prescription.test_orders.all %}
+    <p class="text-xs font-semibold text-slate-500 mb-1.5">{% trans "Recommended tests" %}</p>
+    <ul class="text-sm space-y-1.5">
+      {% for test in visit.prescription.test_orders.all %}
+      <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0"></span>{{ test.test_name }} — {{ test.get_status_display }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% elif casesheet %}
+  <div class="card p-6">
+    <h2 class="font-bold text-slate-800 mb-2">{% trans "Your case sheet so far" %}</h2>
+    <p class="text-sm text-slate-500">{% trans "Chief complaint" %}: {{ casesheet.chief_complaint|default:"Not filled in yet" }}</p>
+    <p class="text-xs text-slate-400 mt-2">{% trans "Your prescription will appear here once the doctor marks your visit as diagnosed." %}</p>
+  </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

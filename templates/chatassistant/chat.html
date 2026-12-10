@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}MediSetu Chat{% endblock %}
+{% block content %}
+<div class="max-w-xl mx-auto">
+  <div class="flex items-start justify-between gap-3 mb-1">
+    <h1 class="text-xl font-bold text-brand-700">{% trans "Talk to MediSetu" %}</h1>
+    <button type="button" id="voice-out-toggle"
+      class="shrink-0 flex items-center gap-1.5 text-xs font-medium border border-brand-200 rounded-full px-3 py-1.5 text-brand-700 bg-white"
+      aria-pressed="true" title="{% trans 'Toggle spoken questions' %}">
+      <span id="voice-out-icon">🔊</span>
+      <span id="voice-out-label">{% trans "Voice on" %}</span>
+    </button>
+  </div>
+  <p class="text-sm text-slate-500 mb-4">{% trans "Speak using the mic, or type your answer below. The assistant can read questions aloud too." %}</p>
+
+  <div id="chat-log" class="bg-white rounded-xl shadow p-4 h-96 overflow-y-auto space-y-3 mb-4">
+    {% for turn in turns %}
+      <div class="flex justify-start">
+        <div class="bg-brand-50 text-slate-800 rounded-lg px-3 py-2 max-w-[85%] text-sm">{{ turn.bot_prompt }}</div>
+      </div>
+      {% if turn.patient_reply %}
+      <div class="flex justify-end">
+        <div class="bg-brand-600 text-white rounded-lg px-3 py-2 max-w-[85%] text-sm">{{ turn.patient_reply }}</div>
+      </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <div id="complete-banner" class="{% if not is_complete %}hidden{% endif %} bg-green-100 text-green-700 rounded-md p-3 text-sm mb-4">
+    {% trans "Thanks — your history is ready for the doctor." %}
+    <a href="{% url 'documents:upload' visit.id %}" class="underline font-medium">{% trans "Add old prescriptions/reports" %}</a> {% trans "or" %}
+    <a href="{% url 'visits:patient_dashboard' %}" class="underline font-medium">{% trans "return to dashboard" %}</a>.
+  </div>
+
+  <form id="chat-form" class="{% if is_complete %}hidden{% endif %} flex items-center gap-2">
+    <button type="button" id="mic-btn" title="Speak your answer"
+      class="shrink-0 w-11 h-11 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xl">
+      🎙️
+    </button>
+    <input id="answer-input" type="text" placeholder="{% trans 'Type your answer...' %}"
+      class="flex-1 border border-slate-300 rounded-md px-3 py-2 text-sm" autocomplete="off" />
+    <button type="submit" class="bg-brand-600 text-white px-4 py-2 rounded-md text-sm font-medium">{% trans "Send" %}</button>
+  </form>
+  <p id="voice-support-note" class="text-xs text-slate-400 mt-2"></p>
+</div>
+
+<script>
+const visitId = {{ visit.id }};
+const messageUrl = "{% url 'chatassistant:chat_message' visit.id %}";
+const csrftoken = document.cookie.split('; ').find(r => r.startsWith('csrftoken='))?.split('=')[1];
+
+const chatLog = document.getElementById('chat-log');
+const form = document.getElementById('chat-form');
+const input = document.getElementById('answer-input');
+const micBtn = document.getElementById('mic-btn');
+const completeBanner = document.getElementById('complete-banner');
+const voiceNote = document.getElementById('voice-support-note');
+const voiceOutToggle = document.getElementById('voice-out-toggle');
+const voiceOutIcon = document.getElementById('voice-out-icon');
+const voiceOutLabel = document.getElementById('voice-out-label');
+
+const BCP47_LANG_MAP = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN', bn: 'bn-IN' };
+const currentLangCode = '{{ visit.language|default:"en" }}';
+const currentBcp47 = BCP47_LANG_MAP[currentLangCode] || 'en-IN';
+const VOICE_ON_LABEL = "{% trans 'Voice on' %}";
+const VOICE_OFF_LABEL = "{% trans 'Voice off' %}";
+
+function appendBubble(text, fromPatient) {
+  const wrap = document.createElement('div');
+  wrap.className = 'flex ' + (fromPatient ? 'justify-end' : 'justify-start');
+  const bubble = document.createElement('div');
+  bubble.className = (fromPatient
+    ? 'bg-brand-600 text-white'
+    : 'bg-brand-50 text-slate-800') + ' rounded-lg px-3 py-2 max-w-[85%] text-sm';
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  chatLog.appendChild(wrap);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+// --- Text-to-speech: the bot speaks its own prompts aloud in the
+// patient's selected language (Web Speech API SpeechSynthesis). ---
+const synth = window.speechSynthesis;
+let voiceOutEnabled = synth ? (localStorage.getItem('medisetu_voice_out') !== 'off') : false;
+let availableVoices = [];
+
+function refreshVoices() {
+  if (synth) availableVoices = synth.getVoices();
+}
+if (synth) {
+  refreshVoices();
+  synth.onvoiceschanged = refreshVoices;
+}
+
+function pickVoice(bcp47) {
+  if (!availableVoices.length) return null;
+  const prefix = bcp47.split('-')[0];
+  return availableVoices.find(v => v.lang === bcp47)
+      || availableVoices.find(v => v.lang && v.lang.startsWith(prefix))
+      || null;
+}
+
+function speak(text) {
+  if (!synth || !voiceOutEnabled || !text) return;
+  synth.cancel(); // don't let prompts overlap
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = currentBcp47;
+  const voice = pickVoice(currentBcp47);
+  if (voice) utter.voice = voice;
+  utter.rate = 0.95;
+  synth.speak(utter);
+}
+
+function setVoiceOutUI() {
+  voiceOutIcon.textContent = voiceOutEnabled ? '🔊' : '🔇';
+  voiceOutLabel.textContent = voiceOutEnabled ? VOICE_ON_LABEL : VOICE_OFF_LABEL;
+  voiceOutToggle.setAttribute('aria-pressed', String(voiceOutEnabled));
+}
+
+if (synth) {
+  setVoiceOutUI();
+  voiceOutToggle.addEventListener('click', () => {
+    voiceOutEnabled = !voiceOutEnabled;
+    localStorage.setItem('medisetu_voice_out', voiceOutEnabled ? 'on' : 'off');
+    if (!voiceOutEnabled) synth.cancel();
+    setVoiceOutUI();
+  });
+} else {
+  voiceOutToggle.disabled = true;
+  voiceOutToggle.classList.add('opacity-30');
+}
+
+async function sendAnswer(answer, channel) {
+  if (!answer.trim()) return;
+  appendBubble(answer, true);
+  input.value = '';
+
+  const res = await fetch(messageUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
+    body: JSON.stringify({ answer: answer, channel: channel }),
+  });
+  const data = await res.json();
+  if (data.error) {
+    appendBubble(data.error, false);
+    speak(data.error);
+    return;
+  }
+  appendBubble(data.prompt, false);
+  speak(data.prompt);
+  if (data.is_complete) {
+    form.classList.add('hidden');
+    completeBanner.classList.remove('hidden');
+  }
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  sendAnswer(input.value, 'typed');
+});
+
+// Read the current outstanding bot question aloud once, on page load
+// (covers the "resume an in-progress chat" case), only when the session
+// isn't finished yet.
+{% if turns and not is_complete %}
+window.addEventListener('load', () => {
+  speak("{{ turns.last.bot_prompt|default:''|escapejs }}");
+});
+{% endif %}
+
+// --- Web Speech API voice input (Blueprint Section 4, Priority 4) ---
+// Falls back gracefully to typed-only input if the browser doesn't support it.
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SpeechRecognition) {
+  const recognition = new SpeechRecognition();
+  recognition.lang = currentBcp47;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  let listening = false;
+  micBtn.addEventListener('click', () => {
+    if (listening) return;
+    if (synth) synth.cancel(); // stop the bot talking before we listen
+    listening = true;
+    micBtn.classList.add('bg-red-100', 'text-red-600');
+    micBtn.textContent = '●';
+    recognition.start();
+  });
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    sendAnswer(transcript, 'voice');
+  };
+  recognition.onend = () => {
+    listening = false;
+    micBtn.classList.remove('bg-red-100', 'text-red-600');
+    micBtn.textContent = '🎙️';
+  };
+  recognition.onerror = () => {
+    listening = false;
+    micBtn.classList.remove('bg-red-100', 'text-red-600');
+    micBtn.textContent = '🎙️';
+  };
+} else {
+  micBtn.disabled = true;
+  micBtn.classList.add('opacity-30');
+  voiceNote.textContent = "{% trans "Voice input isn't supported in this browser — typed answers work fine." %}";
+}
+</script>
+{% endblock %}

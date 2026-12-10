@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_subtitle %}View your account details and manage your password.{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto"><div class="card p-6">
+<div class="flex items-center gap-4 mb-6"><div class="w-14 h-14 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center text-xl font-bold">{{ profile_user.get_full_name|default:profile_user.username|slice:":1"|upper }}</div><div><h2 class="text-xl font-bold text-slate-800">{{ profile_user.get_full_name|default:profile_user.username }}</h2><p class="text-sm text-slate-500">{{ profile_user.get_role_display }}</p></div></div>
+<div class="divide-y divide-slate-100 border border-slate-100 rounded-xl">
+<div class="flex items-center justify-between gap-4 px-4 py-3"><span class="text-sm text-slate-500">Username</span><span class="text-sm font-semibold text-slate-800">{{ profile_user.username }}</span></div>
+<div class="flex items-center justify-between gap-4 px-4 py-3"><span class="text-sm text-slate-500">Full name</span><span class="text-sm font-semibold text-slate-800">{{ profile_user.get_full_name|default:"Not provided" }}</span></div>
+<div class="flex items-center justify-between gap-4 px-4 py-3"><span class="text-sm text-slate-500">Role</span><span class="text-sm font-semibold text-slate-800">{{ profile_user.get_role_display }}</span></div>
+<div class="flex items-center justify-between gap-4 px-4 py-3"><span class="text-sm text-slate-500">Phone</span><span class="text-sm font-semibold text-slate-800">{{ profile_user.phone_number|default:"Not provided" }}</span></div>
+<div class="flex items-center justify-between gap-4 px-4 py-3"><span class="text-sm text-slate-500">Preferred language</span><span class="text-sm font-semibold text-slate-800">{{ profile_user.get_preferred_language_display }}</span></div>
+<div class="flex items-center justify-between gap-4 px-4 py-3"><span class="text-sm text-slate-500">Password</span><span class="text-sm font-semibold text-slate-800 tracking-widest">••••••••</span></div>
+</div>
+<p class="text-xs text-slate-400 mt-3">For security, your current password is never displayed. You can set a new password using the button below.</p>
+<a href="{% url 'accounts:change_password' %}" class="inline-flex mt-5 items-center justify-center bg-brand-600 hover:bg-brand-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold">Change Password</a>
+</div></div>
+{% endblock %}
